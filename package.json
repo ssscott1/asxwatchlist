@@ -1,0 +1,10 @@
+{
+  "name": "asxwatchlist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sierra Bravo ASX Watchlist — static site with a Netlify Function for live prices via AI Gateway.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "@netlify/functions": "^2.8.0"
+  }
+}

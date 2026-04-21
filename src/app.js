@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
- 
+const { useState, useEffect } = React;
+
 const phases = [
   {
     key: "peak",
@@ -130,22 +130,15 @@ function WatchlistPage() {
     setLoading(true);
     setError(null);
     try {
-      const tickers = stocks.map(s => s.ticker).join(", ");
-      const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      const tickers = stocks.map(s => s.ticker);
+      const resp = await fetch("/api/prices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          system: "You are a data assistant. Return ONLY a valid JSON object mapping ASX stock tickers to their current share price in AUD as numbers. No other text, no markdown fences, no explanation. Example format: {\"BHP\":42.50,\"CSL\":280.10}",
-          messages: [{ role: "user", content: `Search for the current ASX share prices in AUD for these tickers and return ONLY JSON: ${tickers}` }],
-          tools: [{ type: "web_search_20250305", name: "web_search" }],
-        }),
+        body: JSON.stringify({ tickers }),
       });
-      const data = await resp.json();
-      const texts = data.content.filter(b => b.type === "text").map(b => b.text).join("");
-      const cleaned = texts.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(cleaned);
+      if (!resp.ok) throw new Error(`Price service returned ${resp.status}`);
+      const parsed = await resp.json();
+      if (parsed && parsed.error) throw new Error(parsed.error);
       setPrices(parsed);
       setLastUpdated(new Date());
     } catch (e) {
@@ -204,19 +197,19 @@ function WatchlistPage() {
   );
 }
  
-export default function App() {
+function App() {
   const [tab, setTab] = useState("watchlist");
   const [activePhase, setActivePhase] = useState(0);
- 
+
   return (
     <div style={{ fontFamily: "'Libre Franklin', 'Helvetica Neue', sans-serif", background: "#FFFFFF", color: "#111", minHeight: "100vh", padding: "24px 16px" }}>
       <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
- 
+
       <div style={{ maxWidth: 800, margin: "0 auto 20px" }}>
         <h1 style={{ fontFamily: "'Playfair Display', Georgia, serif", fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", margin: 0, color: "#111" }}>Sierra Bravo Watchlist</h1>
         <p style={{ fontSize: 11, color: "#BBB", margin: "6px 0 0", letterSpacing: "0.06em", textTransform: "uppercase" }}>16 ASX Positions — Cycle Overlay & Live Pricing</p>
       </div>
- 
+
       <div style={{ maxWidth: 800, margin: "0 auto 20px", display: "flex", gap: 0, borderBottom: "2px solid #F0F0EE" }}>
         {[{ key: "watchlist", label: "Watchlist" }, { key: "cycle", label: "Cycle Overlay" }].map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{ padding: "10px 20px", fontSize: 13, fontWeight: tab === t.key ? 700 : 500, color: tab === t.key ? "#111" : "#BBB", background: "none", border: "none", borderBottom: tab === t.key ? "2.5px solid #111" : "2.5px solid transparent", marginBottom: -2, cursor: "pointer", transition: "all 0.15s" }}>
@@ -224,14 +217,19 @@ export default function App() {
           </button>
         ))}
       </div>
- 
+
       <div style={{ maxWidth: 800, margin: "0 auto" }}>
         {tab === "watchlist" ? <WatchlistPage /> : <CycleOverlay activePhase={activePhase} setActivePhase={setActivePhase} />}
       </div>
- 
+
       <p style={{ maxWidth: 800, margin: "24px auto 0", fontSize: 10, color: "#CCC", textAlign: "center", lineHeight: 1.5 }}>
         General information only — not personal financial advice. Prices sourced via web search and may be delayed. Core 4 positions highlighted.
       </p>
     </div>
   );
+}
+
+const rootEl = document.getElementById("root");
+if (rootEl) {
+  ReactDOM.createRoot(rootEl).render(<App />);
 }
